@@ -23,15 +23,11 @@ button{background:#171717;color:white;border:0;font-weight:650;cursor:pointer}bu
 <header><h1>THE ART SALOON</h1><p>Salon management • Owner & Staff</p></header>
 <main>
 <section id="login" class="card">
-<h2>मोबाइल OTP Login</h2>
-<p class="small">अपना मोबाइल नंबर +91 के साथ डालें।</p>
-<input id="phone" type="tel" placeholder="+91XXXXXXXXXX" autocomplete="tel">
-<div id="recaptcha-container"></div>
-<button id="sendOtp">OTP भेजें</button>
-<div id="otpArea" class="hidden">
-<input id="otp" inputmode="numeric" placeholder="6 अंकों का OTP">
-<button id="verifyOtp">Verify OTP</button>
-</div>
+<h2>Login ID और Password</h2>
+<p class="small">अपनी Login ID और Password डालें।</p>
+<input id="loginId" type="text" placeholder="जैसे: aamir / rijvan" autocomplete="username">
+<input id="password" type="password" placeholder="Password" autocomplete="current-password">
+<button id="loginBtn">Login करें</button>
 <p id="loginMsg" class="small"></p>
 </section>
 
@@ -70,7 +66,7 @@ button{background:#171717;color:white;border:0;font-weight:650;cursor:pointer}bu
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, RecaptchaVerifier, signInWithPhoneNumber, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -87,30 +83,36 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
-let confirmation = null;
 let profile = null;
 
 function say(id, msg, cls="small"){ $(id).className=cls; $(id).textContent=msg; }
 
-$("sendOtp").onclick = async () => {
-  try {
-    const phone = $("phone").value.trim();
-    if (!/^\+\d{10,15}$/.test(phone)) throw new Error("नंबर +91XXXXXXXXXX फॉर्मेट में लिखें।");
-    if (!window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha-container", {size:"normal"});
-    }
-    confirmation = await signInWithPhoneNumber(auth, phone, window.recaptchaVerifier);
-    $("otpArea").classList.remove("hidden");
-    say("loginMsg","OTP भेज दिया गया है।", "success");
-  } catch(e) { say("loginMsg", e.message, "error"); }
+// Login IDs are mapped to Firebase Auth email accounts. Passwords are never stored in this file.
+const loginEmails = {
+  aamir: "aamir@theartsaloon.app",
+  rijvan: "rijvan@theartsaloon.app",
+  arman: "arman@theartsaloon.app",
+  riyan: "riyan@theartsaloon.app",
+  rehan: "rehan@theartsaloon.app"
 };
 
-$("verifyOtp").onclick = async () => {
+$("loginBtn").onclick = async () => {
   try {
-    if (!confirmation) throw new Error("पहले OTP भेजें।");
-    await confirmation.confirm($("otp").value.trim());
-    say("loginMsg","OTP verified.", "success");
-  } catch(e) { say("loginMsg", e.message, "error"); }
+    const id = $("loginId").value.trim().toLowerCase();
+    const password = $("password").value;
+    const email = loginEmails[id];
+    if (!email) throw new Error("गलत Login ID। Owner: aamir, Staff: rijvan / arman / riyan / rehan");
+    if (!password) throw new Error("अपना Password डालें।");
+    await signInWithEmailAndPassword(auth, email, password);
+    say("loginMsg", "Login सफल।", "success");
+  } catch(e) {
+    const msg = e.code === "auth/invalid-credential" || e.code === "auth/user-not-found" || e.code === "auth/wrong-password"
+      ? "Login ID या Password गलत है। Firebase में पहले यह Login account बनाना होगा।"
+      : e.code === "auth/operation-not-allowed"
+        ? "Firebase में Email/Password Login चालू करना बाकी है।"
+        : e.message;
+    say("loginMsg", msg, "error");
+  }
 };
 
 $("logout").onclick = () => signOut(auth);

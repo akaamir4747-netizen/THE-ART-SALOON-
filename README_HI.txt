@@ -34,3 +34,25 @@ NOTE
 - Commission and shop share are calculated 50% each.
 - Firestore rules use the `users` and `records` collections. Publish matching rules before live use.
 - Do not publish or deploy code you have not reviewed. Test with your own accounts first.
+
+
+LOGIN UPDATE (OTP ke bina)
+--------------------------
+Ab app me Firebase Email/Password login hai. User ko ye Login IDs milengi:
+Owner: aamir
+Staff: rijvan, arman, riyan, rehan
+
+Firebase Console > Authentication > Sign-in method me Email/Password ko Enable karein.
+Authentication > Users > Add user me ye accounts banayein:
+aamir@theartsaloon.app
+rijvan@theartsaloon.app
+arman@theartsaloon.app
+riyan@theartsaloon.app
+rehan@theartsaloon.app
+Har account ka password aap khud set karein aur surakshit rakhein. Password ko app ke code ya GitHub me kabhi na likhein.
+
+Har account ka UID banne ke baad Firestore > users me usi UID ke naam ka document banayein. Fields:
+Owner: name = Aamir AK (string), role = owner (string)
+Staff: name = Rijvan/Arman/Riyan/Rehan (string), role = staff (string)
+
+Pehle sirf Owner account banakar test karein. Is updated index.html ko GitHub repository me purani index.html ke upar upload/replace karke commit karein.
