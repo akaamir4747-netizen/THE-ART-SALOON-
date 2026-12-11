@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function myUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isOwner() { return signedIn() && myUser().role == "owner"; }
+    function isStaff() { return signedIn() && myUser().role == "staff"; }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /records/{recordId} {
+      allow read: if isOwner() || (isStaff() && resource.data.staffUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 0
+        && request.resource.data.staffUid == request.auth.uid
+        && request.resource.data.staffName == myUser().name
+        && request.resource.data.commission is number
+        && request.resource.data.shopShare is number
+        && request.resource.data.service is string
+        && request.resource.data.payment in ["Cash", "UPI"];
+      allow update, delete: if isOwner();
+    }
+  }
+}

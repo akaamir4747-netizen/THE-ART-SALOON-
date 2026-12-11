@@ -1,0 +1,8 @@
+{
+  "name": "THE ART SALOON",
+  "short_name": "ART SALOON",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f5f5f5",
+  "theme_color": "#171717"
+}

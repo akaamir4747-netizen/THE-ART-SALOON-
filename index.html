@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171717">
+<link rel="manifest" href="manifest.webmanifest">
+<title>THE ART SALOON</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#171717;background:#f5f5f5}
+*{box-sizing:border-box}body{margin:0}header{background:#171717;color:white;padding:20px 16px}
+h1{font-size:22px;margin:0}header p{margin:5px 0 0;color:#ddd;font-size:13px}
+main{max-width:720px;margin:auto;padding:16px}.card{background:white;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0000000d}
+input,select,button{width:100%;padding:12px;border:1px solid #ccc;border-radius:9px;font:inherit;margin:6px 0}
+button{background:#171717;color:white;border:0;font-weight:650;cursor:pointer}button.secondary{background:#eee;color:#171717}
+.small{font-size:13px;color:#666}.hidden{display:none}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:#f2f2f2;padding:12px;border-radius:10px}.stat b{display:block;font-size:20px}
+.record{border-bottom:1px solid #eee;padding:10px 0}.record:last-child{border:0}
+#recaptcha-container{margin:8px 0}.error{color:#b00020}.success{color:#087443}
+</style>
+</head>
+<body>
+<header><h1>THE ART SALOON</h1><p>Salon management • Owner & Staff</p></header>
+<main>
+<section id="login" class="card">
+<h2>मोबाइल OTP Login</h2>
+<p class="small">अपना मोबाइल नंबर +91 के साथ डालें।</p>
+<input id="phone" type="tel" placeholder="+91XXXXXXXXXX" autocomplete="tel">
+<div id="recaptcha-container"></div>
+<button id="sendOtp">OTP भेजें</button>
+<div id="otpArea" class="hidden">
+<input id="otp" inputmode="numeric" placeholder="6 अंकों का OTP">
+<button id="verifyOtp">Verify OTP</button>
+</div>
+<p id="loginMsg" class="small"></p>
+</section>
+
+<section id="app" class="hidden">
+<div class="card">
+<div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+<div><h2 id="welcome">नमस्ते</h2><p id="roleLine" class="small"></p></div>
+<button id="logout" class="secondary" style="width:auto">Logout</button>
+</div>
+<p class="small">आपका UID: <span id="uid"></span></p>
+<p id="profileHelp" class="small"></p>
+</div>
+
+<section id="entry" class="card hidden">
+<h3>नई सर्विस दर्ज करें</h3>
+<label>ग्राहक का नाम</label><input id="customer" placeholder="ग्राहक का नाम">
+<label>सर्विस</label><input id="service" placeholder="जैसे Haircut, Facial">
+<label>कीमत (₹)</label><input id="amount" type="number" min="0" step="1" placeholder="उदाहरण: 200">
+<label>पेमेंट</label><select id="payment"><option>Cash</option><option>UPI</option></select>
+<button id="saveRecord">रिकॉर्ड सेव करें</button>
+<p id="saveMsg" class="small"></p>
+</section>
+
+<div class="card">
+<h3>रिपोर्ट</h3>
+<div class="grid">
+<div class="stat"><span class="small">कुल बिक्री</span><b id="total">₹0</b></div>
+<div class="stat"><span class="small">आपका कमीशन (50%)</span><b id="commission">₹0</b></div>
+<div class="stat"><span class="small">दुकान का हिस्सा (50%)</span><b id="shopShare">₹0</b></div>
+<div class="stat"><span class="small">कुल सर्विस</span><b id="count">0</b></div>
+</div>
+<div id="records" class="small" style="margin-top:12px">अभी कोई रिकॉर्ड नहीं।</div>
+</div>
+</section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, RecaptchaVerifier, signInWithPhoneNumber, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, addDoc, getDocs, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBlPFIa0Kdyle7if97AcYgMo_m9kRvpPxw",
+  authDomain: "the-art-saloon.firebaseapp.com",
+  projectId: "the-art-saloon",
+  storageBucket: "the-art-saloon.firebasestorage.app",
+  messagingSenderId: "743870061294",
+  appId: "1:743870061294:web:146c8f17d2c1cfa07a31ff",
+  measurementId: "G-5V8LSX0J6R"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+let confirmation = null;
+let profile = null;
+
+function say(id, msg, cls="small"){ $(id).className=cls; $(id).textContent=msg; }
+
+$("sendOtp").onclick = async () => {
+  try {
+    const phone = $("phone").value.trim();
+    if (!/^\+\d{10,15}$/.test(phone)) throw new Error("नंबर +91XXXXXXXXXX फॉर्मेट में लिखें।");
+    if (!window.recaptchaVerifier) {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha-container", {size:"normal"});
+    }
+    confirmation = await signInWithPhoneNumber(auth, phone, window.recaptchaVerifier);
+    $("otpArea").classList.remove("hidden");
+    say("loginMsg","OTP भेज दिया गया है।", "success");
+  } catch(e) { say("loginMsg", e.message, "error"); }
+};
+
+$("verifyOtp").onclick = async () => {
+  try {
+    if (!confirmation) throw new Error("पहले OTP भेजें।");
+    await confirmation.confirm($("otp").value.trim());
+    say("loginMsg","OTP verified.", "success");
+  } catch(e) { say("loginMsg", e.message, "error"); }
+};
+
+$("logout").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    $("login").classList.remove("hidden"); $("app").classList.add("hidden"); return;
+  }
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("uid").textContent = user.uid;
+  try {
+    const snap = await getDoc(doc(db,"users",user.uid));
+    if (!snap.exists()) {
+      $("welcome").textContent = "लॉगिन सफल";
+      $("roleLine").textContent = "प्रोफाइल अभी सेट नहीं हुई है";
+      $("profileHelp").textContent = "यह UID कॉपी करके Owner को दें। Firebase Console → Firestore → users में इसी UID का document बनाकर name और role भरना होगा।";
+      $("entry").classList.add("hidden");
+      return;
+    }
+    profile = snap.data();
+    $("welcome").textContent = "नमस्ते, " + (profile.name || "User");
+    $("roleLine").textContent = profile.role === "owner" ? "Owner / Admin" : "Staff";
+    $("profileHelp").textContent = profile.role === "owner" ? "आप सभी स्टाफ के रिकॉर्ड देख सकते हैं।" : "आप केवल अपने रिकॉर्ड देख सकते हैं।";
+    $("entry").classList.remove("hidden");
+    await loadRecords(user);
+  } catch(e) { $("profileHelp").textContent = "डेटा लोड नहीं हुआ: " + e.message; }
+});
+
+async function loadRecords(user) {
+  const q = profile.role === "owner"
+    ? query(collection(db,"records"), orderBy("createdAt","desc"))
+    : query(collection(db,"records"), where("staffUid","==",user.uid), orderBy("createdAt","desc"));
+  const snap = await getDocs(q);
+  let total=0, commission=0, shop=0, html="";
+  snap.forEach(d=>{
+    const r=d.data(); total += Number(r.amount||0); commission += Number(r.commission||0); shop += Number(r.shopShare||0);
+    const date = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString("hi-IN") : "";
+    html += `<div class="record"><b>${escapeHtml(r.service||"Service")}</b> — ₹${Number(r.amount||0)}<br>${escapeHtml(r.customer||"")} • ${escapeHtml(r.staffName||"")} • ${escapeHtml(r.payment||"")}<br><span class="small">${date}</span></div>`;
+  });
+  $("total").textContent="₹"+total; $("commission").textContent="₹"+commission; $("shopShare").textContent="₹"+shop; $("count").textContent=snap.size;
+  $("records").innerHTML=html || "अभी कोई रिकॉर्ड नहीं।";
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+$("saveRecord").onclick = async () => {
+  try {
+    const user=auth.currentUser, amount=Number($("amount").value);
+    if (!$("service").value.trim() || !Number.isFinite(amount) || amount<0) throw new Error("सर्विस और सही कीमत भरें।");
+    const commission = Math.round(amount*50)/100;
+    const shopShare = amount-commission;
+    await addDoc(collection(db,"records"), {
+      customer:$("customer").value.trim(),
+      service:$("service").value.trim(),
+      amount, payment:$("payment").value,
+      staffUid:user.uid, staffName:profile.name,
+      commission, shopShare, createdAt:serverTimestamp()
+    });
+    say("saveMsg","रिकॉर्ड सेव हो गया।","success");
+    $("customer").value=""; $("service").value=""; $("amount").value="";
+    await loadRecords(user);
+  } catch(e) { say("saveMsg",e.message,"error"); }
+};
+</script>
+</body>
+</html>
