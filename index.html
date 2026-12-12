@@ -31,8 +31,8 @@ import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'htt
 import {getFirestore,doc,getDoc,collection,addDoc,getDocs,query,where,orderBy,serverTimestamp,updateDoc} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const firebaseConfig={apiKey:'AIzaSyBlPFIa0Kdyle7if97AcYgMo_m9kRvpPxw',authDomain:'the-art-saloon.firebaseapp.com',projectId:'the-art-saloon',storageBucket:'the-art-saloon.firebasestorage.app',messagingSenderId:'743870061294',appId:'1:743870061294:web:146c8f17d2c1cfa07a31ff',measurementId:'G-5V8LSX0J6R'};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
-const loginEmails={aamir:'aamir@theartsaloon.app',rijvan:'rijvan@theartsaloon.app',arman:'arman@theartsaloon.app',riyan:'riyan@theartsaloon.app',rehan:'rehan@theartsaloon.app'};
-const STAFF={H8z25DW4rGXd9v0vRb056imHptp1:'Rijvan',CEA9kv6A9XZmF7QeurNxkaVTxji1:'Arman',kTUUIQV9w3YqeSFlOXiQTokJkuv1:'Riyan', '72dwdnDOf2TcH1dTxOBwnh3saYr1':'Rehan'};
+const loginEmails={aamir:'aamir@theartsaloon.app',rijvan:'rijvan@theartsaloon.app',arman:'arman@theartsaloon.app',riyan:'riyan@theartsaloon.app',rehan:'rehan@theartsaloon.app'
+const STAFF={H8z25DW4rGXd9v0vRb056imHptp1:'Rijvan',CEA9kv6A9XZmF7QeurNxkaVTxji1:'Arman',kTUUIQV9w3YqeSFlOXiQTokJkuv1:'Riyan', '72dwdnDOf2TcH1dTxOBwnh3saYr1':'Rehan'
 let profile=null,allRecords=[],currentUser=null;
 const localDate=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 const dateOf=r=>r.workDate||(r.createdAt?.toDate?localDate(r.createdAt.toDate()):'');
