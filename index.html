@@ -50,7 +50,53 @@ function renderToday(){let rows=allRecords.filter(r=>dateOf(r)===localDate());su
 function renderHistory(){let day=$('historyDate').value||localDate(),rows=allRecords.filter(r=>dateOf(r)===day);sumRows(rows,['hTotal','hCommission','hShop','hCount']);$('historyRecords').innerHTML=rows.map(recordHtml).join('')||'<div class="empty">इस तारीख का कोई रिकॉर्ड नहीं मिला।</div>';}
 $('historyDate').onchange=renderHistory;
 $('saveRecord').onclick=async()=>{try{let amount=Number($('amount').value),service=$('service').value.trim(),customer=$('customer').value.trim(),staffUid=currentUser.uid,staffName=profile.name;if(!service||!Number.isFinite(amount)||amount<0)throw Error('सर्विस और सही कीमत भरें।');if(profile.role==='owner'){let v=$('staffSelect').value.split('|');staffUid=v[0];staffName=v[1];}let commission=Math.round(amount*50)/100;await addDoc(collection(db,'records'),{customer,service,amount,payment:$('payment').value,staffUid,staffName,commission,shopShare:amount-commission,workDate:localDate(),createdAt:serverTimestamp()});$('customer').value='';$('service').value='';$('amount').value='';msg('saveMsg','रिकॉर्ड सेव हो गया।','msg success');await refreshRecords();}catch(e){msg('saveMsg',e.message,'msg error');}};
-$('sendBooking').onclick=async()=>{try{let name=$('bName').value.trim(),phone=$('bPhone').value.replace(/[^0-9]/g,''),service=$('bService').value.trim(),date=$('bDate').value,time=$('bTime').value;if(!name||phone.length<10||phone.length>15||!service||!date||!time)throw Error('सभी जानकारी सही भरें।');if(date<localDate())throw Error('पुरानी तारीख की booking नहीं हो सकती।')let bookingRef=await addDoclet bookingRef=await addDoc(collection(db,'bookings'),{localStorage.setItem('myBookingId',bookingRef.id);,{name,phone,service,people:Number($('bPeople').value),date,time,status:'pending',createdAt:serverTimestamp(localStorage.setItem('myBookingId',bookingRef.id);)});msg('bookingMsg','आपकी request भेज दी गई है। Owner की मंजूरी के बाद confirmation मिलेगा।','msg success');['bName','bPhone','bService'].forEach(id=>$(id).value='');}catch(e){msg('bookingMsg',e.message,'msg error');}};
+
+$('sendBooking').onclick=async()=>{
+try{
+let name=$('bName').value.trim(),
+phone=$('bPhone').value.replace(/[^0-9]/g,''),
+service=$('bService').value.trim(),
+date=$('bDate').value,
+time=$('bTime').value;
+
+if(!name||phone.length<10||phone.length>15||!service||!date||!time)throw Error('सभी जानकारी सही भरें।');
+if(date<localDate())throw Error('पुरानी तारीख की booking नहीं हो सकती।');
+
+let bookingRef=await addDoc(collection(db,'bookings'),{
+name,phone,service,people:Number($('bPeople').value),
+date,time,status:'pending',createdAt:serverTimestamp()
+});
+
+localStorage.setItem('myBookingId',bookingRef.id);
+
+msg('bookingMsg','आपकी request भेज दी गई है। Owner की मंजूरी के बाद confirmation मिलेगा।','msg success');
+['bName','bPhone','bService'].forEach(id=>$(id).value='');
+
+}catch(e){msg('bookingMsg',e.message,'msg error');}
+};
+  
+try{
+let name=$('bName').value.trim(),
+phone=$('bPhone').value.replace(/[^0-9]/g,''),
+service=$('bService').value.trim(),
+date=$('bDate').value,
+time=$('bTime').value;
+
+if(!name||phone.length<10||phone.length>15||!service||!date||!time)throw Error('सभी जानकारी सही भरें।');
+if(date<localDate())throw Error('पुरानी तारीख की booking नहीं हो सकती।');
+
+let bookingRef=await addDoc(collection(db,'bookings'),{
+name,phone,service,people:Number($('bPeople').value),
+date,time,status:'pending',createdAt:serverTimestamp()
+});
+
+localStorage.setItem('myBookingId',bookingRef.id);
+
+msg('bookingMsg','आपकी request भेज दी गई है। Owner की मंजूरी के बाद confirmation मिलेगा।','msg success');
+['bName','bPhone','bService'].forEach(id=>$(id).value='');
+
+}catch(e){msg('bookingMsg',e.message,'msg error');}
+};let name=$('bName').value.trim(),phone=$('bPhone').value.replace(/[^0-9]/g,''),service=$('bService').value.trim(),date=$('bDate').value,time=$('bTime').value;if(!name||phone.length<10||phone.length>15||!service||!date||!time)throw Error('सभी जानकारी सही भरें।');if(date<localDate())throw Error('पुरानी तारीख की booking नहीं हो सकती।')let bookingRef=await addDoclet bookingRef=await addDoc(collection(db,'bookings'),{localStorage.setItem('myBookingId',bookingRef.id);,{name,phone,service,people:Number($('bPeople').value),date,time,status:'pending',createdAt:serverTimestamp(localStorage.setItem('myBookingId',bookingRef.id);)});msg('bookingMsg','आपकी request भेज दी गई है। Owner की मंजूरी के बाद confirmation मिलेगा।','msg success');['bName','bPhone','bService'].forEach(id=>$(id).value='');}catch(e){msg('bookingMsg',e.message,'msg error');}};
 async function loadBookings(){let s=await getDocs(query(collection(db,'bookings'),orderBy('createdAt','desc')));let arr=s.docs.map(d=>({id:d.id,...d.data()}));$('bookingList').innerHTML=arr.map(b=>`<div class="booking"><b>${esc(b.name)}</b> · ${esc(b.service)}<div class="muted">${esc(b.phone)} · ${esc(b.date)} · ${esc(b.time)} · ${esc(b.people)} व्यक्ति</div><span class="tag">${esc(b.status||'pending').toUpperCase()}</span>${b.status==='pending'?`<div class="actions"><button class="gold" data-approve="${b.id}">Approve</button><button class="danger" data-reject="${b.id}">Reject</button></div>`:''}</div>`).join('')||'<div class="empty">अभी कोई booking request नहीं।</div>';
 $('bookingList').querySelectorAll('[data-approve]').forEach(btn=>btn.onclick=()=>changeBooking(btn.dataset.approve,'approved',arr));$('bookingList').querySelectorAll('[data-reject]').forEach(btn=>btn.onclick=()=>changeBooking(btn.dataset.reject,'rejected',arr));}
 async function changeBooking(id,status,arr){try{let b=arr.find(x=>x.id===id);await updateDoc(doc(db,'bookings',id),{status,reviewedAt:serverTimestamp(),reviewedBy:currentUser.uid});await loadBookings();if(status==='approved'){let phone=b.phone.startsWith('0')?'91'+b.phone:b.phone;let text=`Hello ${b.name}, your appointment at THE ART SALOON is confirmed for ${b.date} at ${b.time} for ${b.service}. Thank you!`;window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(text),'_blank');}}catch(e){alert('Booking update नहीं हुई: '+e.message);}}
