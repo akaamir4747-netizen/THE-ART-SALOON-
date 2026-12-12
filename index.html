@@ -51,8 +51,34 @@ function renderHistory(){let day=$('historyDate').value||localDate(),rows=allRec
 $('historyDate').onchange=renderHistory;
 $('saveRecord').onclick=async()=>{try{let amount=Number($('amount').value),service=$('service').value.trim(),customer=$('customer').value.trim(),staffUid=currentUser.uid,staffName=profile.name;if(!service||!Number.isFinite(amount)||amount<0)throw Error('सर्विस और सही कीमत भरें।');if(profile.role==='owner'){let v=$('staffSelect').value.split('|');staffUid=v[0];staffName=v[1];}let commission=Math.round(amount*50)/100;await addDoc(collection(db,'records'),{customer,service,amount,payment:$('payment').value,staffUid,staffName,commission,shopShare:amount-commission,workDate:localDate(),createdAt:serverTimestamp()});$('customer').value='';$('service').value='';$('amount').value='';msg('saveMsg','रिकॉर्ड सेव हो गया।','msg success');await refreshRecords();}catch(e){msg('saveMsg',e.message,'msg error');}};
 
+
 $('sendBooking').onclick=async()=>{
-$('sendBooking').onclick=async()=>{
+try{
+let name=$('bName').value.trim();
+let phone=$('bPhone').value.replace(/[^0-9]/g,'');
+let service=$('bService').value.trim();
+let date=$('bDate').value;
+let time=$('bTime').value;
+
+if(!name||phone.length<10||phone.length>15||!service||!date||!time)throw Error('सभी जानकारी सही भरें।');
+if(date<localDate())throw Error('पुरानी तारीख की booking नहीं हो सकती।');
+
+let bookingRef=await addDoc(collection(db,'bookings'),{
+name,phone,service,people:Number($('bPeople').value),
+date,time,status:'pending',createdAt:serverTimestamp()
+});
+
+localStorage.setItem('myBookingId',bookingRef.id);
+
+msg('bookingMsg','आपकी request भेज दी गई है। Owner की मंजूरी के बाद confirmation मिलेगा।','msg success');
+['bName','bPhone','bService'].forEach(id=>$(id).value='');
+
+}catch(e){
+msg('bookingMsg',e.message,'msg error');
+}
+};
+
+  
 try{
 let name=$('bName').value.trim(),
 phone=$('bPhone').value.replace(/[^0-9]/g,''),
